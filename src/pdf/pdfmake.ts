@@ -129,7 +129,7 @@ export async function generatePdfWithPdfMake(
     const start = Date.now();
     const pdf = pdfMake.createPdf(document);
     const pdfDocument = (await pdf.getStream()) as {
-      _pdfMakePages?: Array<{ items: Array<{ id?: string }> }>;
+      _pdfMakePages?: Array<{ items: Array<{ item: { id?: string } }> }>;
     };
     const pageNumbers = findTocPageNumbers(
       pdfDocument._pdfMakePages,
@@ -206,15 +206,16 @@ type IndexedEntry = {
 };
 
 function findTocPageNumbers(
-  pages: Array<{ items: Array<{ id?: string }> }> | undefined,
+  pages: Array<{ items: Array<{ item: { id?: string } }> }> | undefined,
   entries: IndexedEntry[]
 ): Map<string, number> {
   const ids = new Set(entries.map(({ id }) => id));
   const pageNumbers = new Map<string, number>();
 
   pages?.forEach((page, pageIndex) => {
-    page.items.forEach((item) => {
-      if (item.id && ids.has(item.id)) pageNumbers.set(item.id, pageIndex);
+    page.items.forEach((entry) => {
+      if (entry.item.id && ids.has(entry.item.id))
+        pageNumbers.set(entry.item.id, pageIndex);
     });
   });
 
