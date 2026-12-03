@@ -22,6 +22,11 @@ export type TableOfContents = {
   children: TableOfContents[];
 };
 
+enum PdfGenerationEngine {
+  PUPPETEER = 'puppeteer',
+  PDFMAKE = 'pdfmake',
+}
+
 const launchOptions = ['--disable-dev-shm-usage'];
 
 if (process.env.UO_FEATURE_ALLOW_NO_SANDBOX === '1') {
@@ -42,6 +47,10 @@ const PDF_GENERATION_TIMEOUT = parseInt(
 
 // Max retries for transient PDF generation failures (timeout, frame detached, etc.)
 const PDF_MAX_RETRIES = parseInt(process.env.PDF_MAX_RETRIES || '3', 10);
+
+// PDF generation engine to use
+const PDF_GENERATION_ENGINE =
+  process.env.PDF_GENERATION_ENGINE || PdfGenerationEngine.PUPPETEER;
 
 const PAGE_CREATION_TIMEOUT = 10000;
 
@@ -137,11 +146,16 @@ export async function generatePdfFromHtml(
   await pdfSemaphore.acquire();
 
   try {
-    if (process.env.PDF_GENERATION_ENGINE === 'pdfmake') {
-      return await generatePdfWithPdfMake(html, pdfOptions);
+    switch (PDF_GENERATION_ENGINE) {
+      case PdfGenerationEngine.PUPPETEER:
+        return await attemptPdfGeneration(html, { pdfOptions });
+      case PdfGenerationEngine.PDFMAKE:
+        return await generatePdfWithPdfMake(html, pdfOptions);
+      default:
+        throw new Error(
+          `unknown/unsupported generation engine: ${PDF_GENERATION_ENGINE}`
+        );
     }
-
-    return await attemptPdfGeneration(html, { pdfOptions });
   } finally {
     pdfSemaphore.release();
   }
