@@ -77,6 +77,19 @@ When `BROWSER_WS_ENDPOINT` is set, the service connects to the remote cluster in
 
 **Recommended `MAX_CONCURRENT_PDF_GENERATIONS` for Browserless:** 5-10 (depending on cluster size and resources)
 
+### Built-in pdfmake (experimental)
+
+Use the pdfmake library to generate PDFs in process. Templates are provided in
+html, converted to pdfmake with html-to-pdfmake.
+
+- Reduction in resource usage
+- Performance increase
+
+Limitations:
+
+- Only svg or base64 inlined images supported
+- pdfmake templates are not compatible with puppeteer templates
+
 ### Switching modes (built-in <-> remote)
 
 Use environment variables to select the browser mode.
@@ -95,6 +108,10 @@ Use environment variables to select the browser mode.
 3. Set `FACTORY_BASE_URL` to the factory URL resolvable by Browserless.
 4. Tune `MAX_CONCURRENT_PDF_GENERATIONS` to Browserless capacity (for one pod, approximate upper bound is `CONCURRENT + QUEUED`).
 5. Ignore `UO_FEATURE_ALLOW_NO_SANDBOX` (it only affects built-in Chromium launch).
+
+#### Use built-in pdfmake
+
+1. Set `PDF_GENERATION_ENGINE` to `pdfmake`
 
 ### Concurrency limiting
 
@@ -141,6 +158,7 @@ Or provide discrete settings:
 - `UO_FEATURE_ALLOW_NO_SANDBOX=1` to launch Chromium with `--no-sandbox`
   - Use only when your runtime cannot support Chromium sandboxing (common in some containers).
   - Applies only to built-in Chromium mode (`puppeteer.launch`), ignored in Browserless mode. Security note: disabling sandbox reduces browser process isolation.
+- `PDF_GENERATION_ENGINE` defaults to `puppeteer`
 
 ### Browserless (Remote Browser)
 
