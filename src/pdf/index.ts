@@ -108,7 +108,10 @@ function getBrowser(): Promise<Browser> {
 }
 
 export function warmUpBrowser(): void {
-  if (isRemoteBrowser()) {
+  if (
+    isRemoteBrowser() ||
+    PDF_GENERATION_ENGINE === PdfGenerationEngine.PDFMAKE
+  ) {
     return;
   }
 
