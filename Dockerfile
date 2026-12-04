@@ -1,4 +1,4 @@
-FROM node:22.23.4-alpine AS build-stage
+FROM node:22.23.5-alpine AS build-stage
 
 RUN apk add --no-cache \
   python3 \
@@ -26,7 +26,7 @@ COPY --chown=node:node . .
 
 RUN npm run build
 
-FROM alpine:3.21
+FROM alpine:3.24
 
 RUN apk add --no-cache \
   chromium \
