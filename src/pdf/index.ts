@@ -10,6 +10,7 @@ import puppeteer, {
   PDFOptions,
 } from 'puppeteer';
 
+import { generatePdfWithPdfMake } from './pdfmake';
 import { createToC } from './pdfTableOfContents';
 import { Semaphore } from './semaphore';
 import { BROWSER_WS_ENDPOINT, isRemoteBrowser } from '../config/browserless';
@@ -20,6 +21,11 @@ export type TableOfContents = {
   page: number | undefined;
   children: TableOfContents[];
 };
+
+enum PdfGenerationEngine {
+  PUPPETEER = 'puppeteer',
+  PDFMAKE = 'pdfmake',
+}
 
 const launchOptions = ['--disable-dev-shm-usage'];
 
@@ -41,6 +47,10 @@ const PDF_GENERATION_TIMEOUT = parseInt(
 
 // Max retries for transient PDF generation failures (timeout, frame detached, etc.)
 const PDF_MAX_RETRIES = parseInt(process.env.PDF_MAX_RETRIES || '3', 10);
+
+// PDF generation engine to use
+const PDF_GENERATION_ENGINE =
+  process.env.PDF_GENERATION_ENGINE || PdfGenerationEngine.PUPPETEER;
 
 const PAGE_CREATION_TIMEOUT = 10000;
 
@@ -98,7 +108,10 @@ function getBrowser(): Promise<Browser> {
 }
 
 export function warmUpBrowser(): void {
-  if (isRemoteBrowser()) {
+  if (
+    isRemoteBrowser() ||
+    PDF_GENERATION_ENGINE === PdfGenerationEngine.PDFMAKE
+  ) {
     return;
   }
 
@@ -136,7 +149,16 @@ export async function generatePdfFromHtml(
   await pdfSemaphore.acquire();
 
   try {
-    return await attemptPdfGeneration(html, { pdfOptions });
+    switch (PDF_GENERATION_ENGINE) {
+      case PdfGenerationEngine.PUPPETEER:
+        return await attemptPdfGeneration(html, { pdfOptions });
+      case PdfGenerationEngine.PDFMAKE:
+        return await generatePdfWithPdfMake(html, pdfOptions);
+      default:
+        throw new Error(
+          `unknown/unsupported generation engine: ${PDF_GENERATION_ENGINE}`
+        );
+    }
   } finally {
     pdfSemaphore.release();
   }
@@ -182,7 +204,6 @@ async function attemptPdfGeneration(
 
       await page.setContent(html, { waitUntil: 'networkidle0' });
       await page.emulateMediaType('screen');
-
       const headingsInfo = await page.evaluate(extractHeadingsInfo);
 
       if (remote) {
